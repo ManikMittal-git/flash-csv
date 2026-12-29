@@ -1,10 +1,12 @@
 #pragma once
+
 #include <string_view>
 #include <cstddef>
 #include <charconv>
 #include <type_traits>
 #include <flashcsv/result.hpp>
 #include <string>
+#include <cstring>
 
 namespace flashcsv {
 
@@ -73,6 +75,12 @@ namespace flashcsv {
                     char delimiter_ = ',';
 
                     void find_next() noexcept {
+                        if (next_ == end_) return;
+                        if (*next_ != '"') {
+                            const char* delim = static_cast < const char* > (std::memchr(next_,delimiter_,static_cast<std::size_t>(end_-next_)));
+                            next_ = delim ? delim : end_;
+                            return;
+                        }
                         bool inside_quotes = false;
                         while (next_ != end_) {
                             if (*next_ == '"') {
@@ -168,13 +176,24 @@ namespace flashcsv {
                     char delimiter_ = ',';
 
                     void find_next() noexcept {
-                        bool inside_quotes = false;
                         while (next_ != end_) {
-                            if (*next_ == '"') {
-                                inside_quotes = !inside_quotes;
+                            const auto remaining = static_cast < std::size_t > (end_-next_);
+                            const char* newl = static_cast < const char* > (std::memchr(next_,'\n',remaining));
+                            const char* scan = newl ? newl: end_;
+                            const char* quote = static_cast < const char* > (std::memchr(next_,'"',static_cast <std::size_t > (scan-next_)));
+                            if (!quote) {
+                                next_ = scan;
+                                return;
                             }
-                            else if (*next_ == '\n' && !inside_quotes) break;
-                            next_++;
+                            next_ = quote;
+                            bool inside_quotes = false;
+                            while (next_ != end_) {
+                                if (*next_ == '"') {
+                                    inside_quotes = !inside_quotes;
+                                }
+                                else if (*next_ == '\n' && !inside_quotes) return;
+                                next_++;
+                            }
                         }
                     }
 

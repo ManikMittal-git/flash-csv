@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 #include <flashcsv/result.hpp>
-
+#include <string>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -49,6 +49,10 @@ namespace flashcsv {
                 }
                 const char *data = static_cast < const char* > (ptr);
                 return MappedFile(data,size);
+            }
+
+            [[nodiscard]] static Result<MappedFile> open(const std::string& path) noexcept {
+                return open(path.c_str());
             }
             
             [[nodiscard]] std::string_view view() const noexcept{
