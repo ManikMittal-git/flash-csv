@@ -1,10 +1,9 @@
 #include <string_view>
 #include <vector>
-#include <flashcsv/parser.hpp>
+#include <flashcsv/flashcsv.hpp>
 #include <cassert>
 #include <cstdint>
 #include <cmath>
-#include <flashcsv/mapped_file.hpp>
 #include <string>
 
 using namespace std;
@@ -115,6 +114,11 @@ int main() {
     assert((*eit).unescape() == "plain");
 
     assert((collect(Parser("\"line1\nline2\",100\n\"a\r\nb\",200\n")) == vector<vector<string_view>>{{"line1\nline2", "100"}, {"a\r\nb", "200"}}));
+
+    assert((collect(Parser("ticker\tprice\tqty\nAAPL\t182.5\t100\n", '\t')) == vector<vector<string_view>>{{"ticker", "price", "qty"}, {"AAPL", "182.5", "100"}}));
+    assert((collect(Parser("city;val\n\"Paris; FR\";42\n", ';')) == vector<vector<string_view>>{{"city", "val"}, {"Paris; FR", "42"}}));
+    assert((collect(Parser("\xEF\xBB\xBFticker,price\nAAPL,182.5\n")) == vector<vector<string_view>>{{"ticker", "price"}, {"AAPL", "182.5"}}));
+    assert((collect(Parser("\"unclosed,still_here\nnext_line")) == vector<vector<string_view>>{{"\"unclosed,still_here\nnext_line"}}));
 
     return 0;
 }

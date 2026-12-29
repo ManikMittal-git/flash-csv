@@ -60,6 +60,7 @@ namespace flashcsv {
         private:
 
             std::string_view line_;
+            char delimiter_ = ',';
 
         public:
 
@@ -69,6 +70,7 @@ namespace flashcsv {
                     const char* curr_ = nullptr;
                     const char* next_ = nullptr;
                     const char* end_ = nullptr;
+                    char delimiter_ = ',';
 
                     void find_next() noexcept {
                         bool inside_quotes = false;
@@ -76,7 +78,7 @@ namespace flashcsv {
                             if (*next_ == '"') {
                                 inside_quotes = !inside_quotes;
                             }
-                            else if (*next_ == ',' && !inside_quotes) break;
+                            else if (*next_ == delimiter_ && !inside_quotes) break;
                             next_++;
                         }
                     }
@@ -85,7 +87,7 @@ namespace flashcsv {
 
                     FieldIterator() noexcept = default;
 
-                    FieldIterator(const char* begin, const char* end) noexcept: curr_(begin),next_(begin),end_(end) {
+                    FieldIterator(const char* begin, const char* end,char delimiter = ',') noexcept: curr_(begin),next_(begin),end_(end),delimiter_(delimiter) {
                         find_next();
                     }
 
@@ -125,7 +127,7 @@ namespace flashcsv {
 
             };
 
-            explicit Row(std::string_view line) noexcept : line_(line) {}
+            explicit Row(std::string_view line, char delimiter = ',') noexcept : line_(line), delimiter_(delimiter) {}
 
             [[nodiscard]] std::string_view view() const noexcept {
                 return line_;
@@ -133,7 +135,7 @@ namespace flashcsv {
 
             [[nodiscard]] FieldIterator begin() const noexcept {
                 if (line_.empty()) return end();
-                return FieldIterator(line_.data(),line_.data()+line_.size());
+                return FieldIterator(line_.data(),line_.data()+line_.size(),delimiter_);
             }
             
             [[nodiscard]] FieldIterator end() const noexcept {
@@ -153,6 +155,7 @@ namespace flashcsv {
         private:
 
             std::string_view para_;
+            char delimiter_ = ',';
 
         public:
 
@@ -162,6 +165,7 @@ namespace flashcsv {
                     const char* curr_ = nullptr;
                     const char* next_ = nullptr;
                     const char* end_ = nullptr;
+                    char delimiter_ = ',';
 
                     void find_next() noexcept {
                         bool inside_quotes = false;
@@ -178,7 +182,7 @@ namespace flashcsv {
 
                     RowIterator() noexcept = default;
 
-                    RowIterator(const char* begin, const char* end) noexcept: curr_(begin),next_(begin),end_(end) {
+                    RowIterator(const char* begin, const char* end, char delimiter = ',') noexcept: curr_(begin),next_(begin),end_(end),delimiter_(delimiter) {
                         find_next();
                     }
 
@@ -187,7 +191,7 @@ namespace flashcsv {
                         if (line_end > curr_ && *(line_end-1) == '\r') {
                             line_end--;
                         }
-                        return Row(std::string_view(curr_,static_cast<std::size_t>(line_end-curr_)));
+                        return Row(std::string_view(curr_,static_cast<std::size_t>(line_end-curr_)),delimiter_);
                     }
 
                     RowIterator& operator++() noexcept {
@@ -216,18 +220,22 @@ namespace flashcsv {
 
             };
 
-            explicit Parser(std::string_view para) noexcept: para_(para) {}
+            explicit Parser(std::string_view para, char delimiter = ',') noexcept: para_(para),delimiter_(delimiter) {
+                if (para_.starts_with("\xEF\xBB\xBF")) {
+                    para_.remove_prefix(3);
+                }
+            }
 
             [[nodiscard]] std::string_view view() const noexcept {
                 return para_;
             }
 
             [[nodiscard]] RowIterator begin() const noexcept {
-                return RowIterator(para_.data(),para_.data()+para_.size());
+                return RowIterator(para_.data(),para_.data()+para_.size(),delimiter_);
             }
             
             [[nodiscard]] RowIterator end() const noexcept {
-                return RowIterator(para_.data()+para_.size(),para_.data()+para_.size());
+                return RowIterator(para_.data()+para_.size(),para_.data()+para_.size(),delimiter_);
             }
 
             [[nodiscard]] std::size_t size() const noexcept {
@@ -237,8 +245,6 @@ namespace flashcsv {
             [[nodiscard]] bool empty() const noexcept {
                 return para_.empty();
             }
-
-
 
     };
 

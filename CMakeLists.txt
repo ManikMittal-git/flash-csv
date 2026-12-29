@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(flashcsv LANGUAGES CXX)
+enable_testing()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(flashcsv INTERFACE)
 target_include_directories(flashcsv INTERFACE include)
@@ -10,6 +11,7 @@ function(add_flashcsv_test target_name source_file)
     target_link_libraries(${target_name} PRIVATE flashcsv )
     target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
     target_link_options(${target_name} PRIVATE -fsanitize=address,undefined)
+    add_test(NAME ${target_name} COMMAND ${target_name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 endfunction()
 
