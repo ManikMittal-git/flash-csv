@@ -1,0 +1,218 @@
+#pragma once
+#include <string_view>
+#include <cstddef>
+#include <charconv>
+#include <type_traits>
+#include <flashcsv/result.hpp>
+
+
+namespace flashcsv {
+
+    class Field {
+        private:
+
+            std::string_view data_;
+
+        public:
+
+            explicit Field(std::string_view data) noexcept: data_(data) {}
+
+            [[nodiscard]] std::string_view view() const noexcept {
+                return data_;
+            }
+
+            [[nodiscard]] std::size_t size() const noexcept {
+                return data_.size();
+            }
+
+            [[nodiscard]] bool empty() const noexcept {
+                return data_.empty();
+            } 
+
+            template < typename T> 
+            requires (std::is_arithmetic_v<T> && !std::is_same_v < T, bool>)
+            [[nodiscard]] Result <T> as() const noexcept {
+                if (data_.empty()) return Error::InvalidNumber;
+                T value {};
+                const char* begin = data_.data();
+                const char* end = data_.data() + data_.size();
+
+                auto [x,y] = std::from_chars(begin,end,value);
+                if (x != end || y!=std::errc{}) {
+                    return Error::InvalidNumber;
+                }
+                return value;
+            }
+    };
+
+
+    class Row {
+        private:
+
+            std::string_view line_;
+
+        public:
+
+            class FieldIterator {
+                private:
+
+                    const char* curr_ = nullptr;
+                    const char* next_ = nullptr;
+                    const char* end_ = nullptr;
+
+                    void find_next() noexcept {
+                        while (next_ != end_ && *next_ != ',') {
+                            next_++;
+                        }
+                    }
+
+                public:
+
+                    FieldIterator() noexcept = default;
+
+                    FieldIterator(const char* begin, const char* end) noexcept: curr_(begin),next_(begin),end_(end) {
+                        find_next();
+                    }
+
+                    Field operator* () const noexcept {
+                        return Field(std::string_view(curr_,static_cast<std::size_t>(next_-curr_)));
+                    }
+
+                    FieldIterator& operator++ () noexcept {
+                        if (next_ == end_) curr_ = nullptr;
+                        else {
+                            next_++;
+                            curr_ = next_;
+                            find_next();
+                        }
+                        return *this;
+                    }
+
+                    FieldIterator operator++(int) noexcept {
+                        FieldIterator temp = *this;
+                        ++(*this);
+                        return temp;
+                    }
+
+                    bool operator!= (const FieldIterator& second) const noexcept {
+                        return (curr_ != second.curr_);
+                    }
+
+                    bool operator== (const FieldIterator& second) const noexcept {
+                        return (curr_ == second.curr_);
+                    }
+
+            };
+
+            explicit Row(std::string_view line) noexcept : line_(line) {}
+
+            [[nodiscard]] std::string_view view() const noexcept {
+                return line_;
+            }
+
+            [[nodiscard]] FieldIterator begin() const noexcept {
+                if (line_.empty()) return end();
+                return FieldIterator(line_.data(),line_.data()+line_.size());
+            }
+            
+            [[nodiscard]] FieldIterator end() const noexcept {
+                return FieldIterator();
+            }
+
+            [[nodiscard]] std::size_t size() const noexcept {
+                return line_.size();
+            }
+
+            [[nodiscard]] bool empty() const noexcept {
+                return line_.empty();
+            }
+    };
+
+    class Parser {
+        private:
+
+            std::string_view para_;
+
+        public:
+
+            class RowIterator{
+                private:
+
+                    const char* curr_ = nullptr;
+                    const char* next_ = nullptr;
+                    const char* end_ = nullptr;
+
+                    void find_next() noexcept {
+                        while (next_ != end_ && *next_ != '\n') {
+                            next_++;
+                        }
+                    }
+
+                public:
+
+                    RowIterator() noexcept = default;
+
+                    RowIterator(const char* begin, const char* end) noexcept: curr_(begin),next_(begin),end_(end) {
+                        find_next();
+                    }
+
+                    Row operator*() const noexcept {
+                        const char* line_end = next_;
+                        if (line_end > curr_ && *(line_end-1) == '\r') {
+                            line_end--;
+                        }
+                        return Row(std::string_view(curr_,static_cast<std::size_t>(line_end-curr_)));
+                    }
+
+                    RowIterator& operator++() noexcept {
+                        if (next_ == end_) curr_ = end_;
+                        else {
+                            next_++;
+                            curr_ = next_;
+                            find_next();
+                        }
+                        return *this;
+                    }
+
+                    RowIterator operator++(int) noexcept {
+                        RowIterator temp = *this;
+                        ++(*this);
+                        return temp;
+                    }
+
+                    bool operator!= (const RowIterator& second) const noexcept {
+                        return (curr_ != second.curr_);
+                    }
+
+                    bool operator== (const RowIterator& second) const noexcept {
+                        return (curr_ == second.curr_);
+                    }
+
+            };
+
+            explicit Parser(std::string_view para) noexcept: para_(para) {}
+
+            [[nodiscard]] std::string_view view() const noexcept {
+                return para_;
+            }
+
+            [[nodiscard]] RowIterator begin() const noexcept {
+                return RowIterator(para_.data(),para_.data()+para_.size());
+            }
+            
+            [[nodiscard]] RowIterator end() const noexcept {
+                return RowIterator(para_.data()+para_.size(),para_.data()+para_.size());
+            }
+
+            [[nodiscard]] std::size_t size() const noexcept {
+                return para_.size();
+            }
+
+            [[nodiscard]] bool empty() const noexcept {
+                return para_.empty();
+            }
+
+
+    };
+
+}

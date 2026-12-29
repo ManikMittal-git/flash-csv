@@ -21,6 +21,7 @@ namespace flashcsv {
             MappedFile (const char* data, std::size_t size) noexcept: data_(data), size_(size) {}
 
         public:
+
             [[nodiscard]] static Result <MappedFile> open(const char* path) noexcept{
                 if (path == nullptr) return Error::InvalidFile;
                 int fd = ::open(path,O_RDONLY);
@@ -47,12 +48,12 @@ namespace flashcsv {
                     return Error::MmapFailed;
                 }
                 const char *data = static_cast < const char* > (ptr);
-                return MappedFile{data,size};
+                return MappedFile(data,size);
             }
             
             [[nodiscard]] std::string_view view() const noexcept{
                 if (data_ == nullptr) return {};
-                return std::string_view{data_,size_};
+                return std::string_view(data_,size_);
             }
             
             [[nodiscard]] std::size_t size() const noexcept {
