@@ -3,3 +3,4 @@ data/
 .cache/
 compile_commands.json
 build-release/
+benchmarks/
