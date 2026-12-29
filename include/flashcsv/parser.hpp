@@ -4,7 +4,7 @@
 #include <charconv>
 #include <type_traits>
 #include <flashcsv/result.hpp>
-
+#include <string>
 
 namespace flashcsv {
 
@@ -43,6 +43,16 @@ namespace flashcsv {
                 }
                 return value;
             }
+
+            [[nodiscard]] std::string unescape() const {
+                std::string out;
+                out.reserve(data_.size());
+                for (std::size_t i = 0;i < data_.size();++i){
+                    out.push_back(data_[i]);
+                    if (data_[i] == '"' && (i+1) < (data_.size()) && data_[i+1] == '"') ++i;
+                }
+                return out;
+            }
     };
 
 
@@ -61,7 +71,12 @@ namespace flashcsv {
                     const char* end_ = nullptr;
 
                     void find_next() noexcept {
-                        while (next_ != end_ && *next_ != ',') {
+                        bool inside_quotes = false;
+                        while (next_ != end_) {
+                            if (*next_ == '"') {
+                                inside_quotes = !inside_quotes;
+                            }
+                            else if (*next_ == ',' && !inside_quotes) break;
                             next_++;
                         }
                     }
@@ -75,7 +90,13 @@ namespace flashcsv {
                     }
 
                     Field operator* () const noexcept {
-                        return Field(std::string_view(curr_,static_cast<std::size_t>(next_-curr_)));
+                        const char* actual_start = curr_;
+                        const char* actual_finish = next_;
+                        if ((actual_finish-actual_start) >= 2 && *actual_start == '"' && *(actual_finish-1) == '"') {
+                            ++actual_start;
+                            --actual_finish;
+                        }
+                        return Field(std::string_view(actual_start,static_cast<std::size_t>(actual_finish-actual_start)));
                     }
 
                     FieldIterator& operator++ () noexcept {
@@ -143,7 +164,12 @@ namespace flashcsv {
                     const char* end_ = nullptr;
 
                     void find_next() noexcept {
-                        while (next_ != end_ && *next_ != '\n') {
+                        bool inside_quotes = false;
+                        while (next_ != end_) {
+                            if (*next_ == '"') {
+                                inside_quotes = !inside_quotes;
+                            }
+                            else if (*next_ == '\n' && !inside_quotes) break;
                             next_++;
                         }
                     }
@@ -211,6 +237,7 @@ namespace flashcsv {
             [[nodiscard]] bool empty() const noexcept {
                 return para_.empty();
             }
+
 
 
     };

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cmath>
 #include <flashcsv/mapped_file.hpp>
+#include <string>
 
 using namespace std;
 
@@ -96,7 +97,24 @@ int main() {
     assert(price.has_value() && quantity.has_value());
     assert(std::abs(price.value() * quantity.value() - 18250.0) < 1e-9);
 
-    
+    assert((collect(Parser("\"New York, NY\",100\na,\"\",c\n")) == vector<vector<string_view>>{{"New York, NY", "100"}, {"a", "", "c"}}));
+
+    Row quoted_example("\"182.5\",\"100\"");
+    auto qit = quoted_example.begin();
+    auto qp = (*qit).as<double>();
+    ++qit;
+    auto qq = (*qit).as<int64_t>();
+    assert(qp.has_value() && qp.value() == 182.5);
+    assert(qq.has_value() && qq.value() == 100);
+
+    Row escaped("\"He said \"\"hi\"\"\",plain");
+    auto eit = escaped.begin();
+    assert((*eit).view() == "He said \"\"hi\"\"");   
+    assert((*eit).unescape() == "He said \"hi\"");  
+    ++eit;
+    assert((*eit).unescape() == "plain");
+
+    assert((collect(Parser("\"line1\nline2\",100\n\"a\r\nb\",200\n")) == vector<vector<string_view>>{{"line1\nline2", "100"}, {"a\r\nb", "200"}}));
 
     return 0;
 }
