@@ -1,6 +1,8 @@
 build/
-data/
-.cache/
-compile_commands.json
 build-release/
+.cache/
+.vscode/
+compile_commands.json
 benchmarks/
+data/*
+!data/test_*.csv
